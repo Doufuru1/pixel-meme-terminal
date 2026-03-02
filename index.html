@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXEL TERMINAL 🎮 | AI MEME 交易策略终端</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0d0221;
+            --bg-panel: #1a0b2e;
+            --pixel-green: #00ff41;
+            --pixel-cyan: #00f0ff;
+            --pixel-pink: #ff00ff;
+            --pixel-yellow: #ffee00;
+            --pixel-red: #ff0040;
+            --pixel-purple: #b026ff;
+            --pixel-orange: #ff8800;
+            --grid-line: rgba(0, 255, 65, 0.1);
+            --scanline: rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            background: var(--bg-dark);
+            color: var(--pixel-green);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* CRT Scanline Effect */
+        .crt::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0),
+                rgba(255, 255, 255, 0) 50%,
+                rgba(0, 0, 0, 0.2) 50%,
+                rgba(0, 0, 0, 0.2)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: scanline 10s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(10px); }
+        }
+
+        /* CRT Flicker */
+        .crt::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(18, 16, 16, 0.1);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9998;
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.02; }
+            50% { opacity: 0.05; }
+            100% { opacity: 0.02; }
+        }
+
+        /* Grid Background */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Navigation */
+        .nav {
+            background: var(--bg-panel);
+            border-bottom: 4px solid var(--pixel-green);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        .nav::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--pixel-green) 0px,
+                var(--pixel-green) 4px,
+                transparent 4px,
+                transparent 8px
+            );
+            animation: dash 20s linear infinite;
+        }
+
+        @keyframes dash {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(40px); }
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--pixel-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            animation: pixelPulse 1s steps(2) infinite;
+            box-shadow: 
+                4px 4px 0 var(--pixel-cyan),
+                -4px -4px 0 var(--pixel-pink);
+        }
+
+        @keyframes pixelPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.95); }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            font-size: 1.25rem;
+        }
+
+        .nav-link {
+            color: var(--pixel-green);
+            text-decoration: none;
+            position: relative;
+            padding: 4px 8px;
+            transition: all 0.1s;
+        }
+
+        .nav-link:hover {
+            background: var(--pixel-green);
+            color: var(--bg-dark);
+            box-shadow: 4px 4px 0 var(--pixel-cyan);
+        }
+
+        .nav-link.active {
+            background: var(--pixel-green);
+            color: var(--bg-dark);
+        }
+
+        .btn-pixel {
+            font-family: 'VT323', monospace;
+            font-size: 1.25rem;
+            padding: 8px 16px;
+            background: transparent;
+            border: 2px solid var(--pixel-green);
+            color: var(--pixel-green);
+            cursor: pointer;
+            position: relative;
+            transition: all 0.1s;
+        }
+
+        .btn-pixel:hover {
+            background: var(--pixel-green);
+            color: var(--bg-dark);
+            box-shadow: 4px 4px 0 var(--pixel-cyan);
+            transform: translate(-2px, -2px);
+        }
+
+        .btn-pixel:active {
+            transform: translate(0, 0);
+            box-shadow: none;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* Terminal Header */
+        .terminal-header {
+            background: var(--bg-panel);
+            border: 2px solid var(--pixel-green);
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.1rem;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--pixel-red);
+            animation: blink 1s steps(2) infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-box {
+            background: var(--bg-panel);
+            border: 2px solid var(--pixel-cyan);
+            padding: 16px;
+            position: relative;
+        }
+
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            width: 8px;
+            height: 8px;
+            background: var(--pixel-cyan);
+        }
+
+        .stat-box::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 8px;
+            height: 8px;
+            background: var(--pixel-cyan);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--pixel-cyan);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .stat-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.875rem;
+            color: var(--pixel-green);
+        }
+
+        .stat-change {
+            font-size: 1rem;
+            margin-top: 8px;
+        }
+
+        .stat-change.positive { color: var(--pixel-green); }
+        .stat-change.negative { color: var(--pixel-red); }
+
+        /* Token Grid */
+        .token-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .token-card {
+            background: var(--bg-panel);
+            border: 2px solid var(--pixel-purple);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .token-card:hover {
+            border-color: var(--pixel-green);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+            transform: translate(-2px, -2px);
+        }
+
+        .token-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--pixel-purple), transparent);
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .token-header {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(176, 38, 255, 0.3);
+        }
+
+        .token-avatar {
+            width: 48px;
+            height: 48px;
+            background: var(--pixel-purple);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            image-rendering: pixelated;
+        }
+
+        .token-info h3 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            margin-bottom: 4px;
+            color: var(--pixel-cyan);
+        }
+
+        .token-info span {
+            font-size: 1rem;
+            color: var(--pixel-green);
+        }
+
+        .token-body {
+            padding: 16px;
+        }
+
+        .token-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .token-stat {
+            text-align: center;
+            padding: 8px;
+            background: rgba(0, 255, 65, 0.05);
+            border: 1px solid rgba(0, 255, 65, 0.2);
+        }
+
+        .token-stat-label {
+            font-size: 0.8rem;
+            color: var(--pixel-cyan);
+            margin-bottom: 4px;
+        }
+
+        .token-stat-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.65rem;
+            color: var(--pixel-green);
+        }
+
+        .token-progress {
+            margin-bottom: 16px;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: var(--pixel-cyan);
+        }
+
+        .progress-bar {
+            height: 16px;
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid var(--pixel-green);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--pixel-green) 0px,
+                var(--pixel-green) 8px,
+                transparent 8px,
+                transparent 12px
+            );
+            transition: width 0.5s;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--pixel-cyan);
+            animation: glow 1s steps(2) infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .token-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-trade {
+            flex: 1;
+            font-family: 'VT323', monospace;
+            font-size: 1rem;
+            padding: 10px;
+            background: transparent;
+            border: 2px solid var(--pixel-green);
+            color: var(--pixel-green);
+            cursor: pointer;
+            transition: all 0.1s;
+            text-transform: uppercase;
+        }
+
+        .btn-trade:hover {
+            background: var(--pixel-green);
+            color: var(--bg-dark);
+        }
+
+        .btn-trade.sell {
+            border-color: var(--pixel-red);
+            color: var(--pixel-red);
+        }
+
+        .btn-trade.sell:hover {
+            background: var(--pixel-red);
+            color: var(--bg-dark);
+        }
+
+        /* AI Strategy Panel */
+        .strategy-panel {
+            background: var(--bg-panel);
+            border: 2px solid var(--pixel-yellow);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .strategy-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 238, 0, 0.3);
+        }
+
+        .strategy-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--pixel-yellow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            animation: rotate 4s steps(8) infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .strategy-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .strategy-card {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid var(--pixel-green);
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .strategy-card:hover {
+            background: var(--pixel-green);
+            color: var(--bg-dark);
+        }
+
+        .strategy-card:hover .strategy-desc,
+        .strategy-card:hover .strategy-stats {
+            color: var(--bg-dark);
+        }
+
+        .strategy-card.featured {
+            border-color: var(--pixel-yellow);
+            background: rgba(255, 238, 0, 0.1);
+        }
+
+        .strategy-card.featured:hover {
+            background: var(--pixel-yellow);
+        }
+
+        .strategy-name {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem;
+            margin-bottom: 8px;
+        }
+
+        .strategy-desc {
+            font-size: 0.95rem;
+            color: var(--pixel-cyan);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .strategy-stats {
+            display: flex;
+            gap: 16px;
+            font-size: 0.9rem;
+            color: var(--pixel-green);
+        }
+
+        /* Terminal Log */
+        .terminal-log {
+            background: var(--bg-panel);
+            border: 2px solid var(--pixel-green);
+            padding: 16px;
+            font-family: 'VT323', monospace;
+            font-size: 1.1rem;
+            height: 200px;
+            overflow-y: auto;
+            margin-top: 24px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .log-time {
+            color: var(--pixel-cyan);
+            min-width: 80px;
+        }
+
+        .log-type {
+            color: var(--pixel-yellow);
+            min-width: 60px;
+        }
+
+        .log-type.buy { color: var(--pixel-green); }
+        .log-type.sell { color: var(--pixel-red); }
+        .log-type.ai { color: var(--pixel-purple); }
+
+        .log-msg {
+            color: var(--pixel-green);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-panel);
+            border-top: 4px solid var(--pixel-green);
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer-text {
+            font-size: 1rem;
+            color: var(--pixel-cyan);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 18px;
+            background: var(--pixel-green);
+            animation: cursor 0.8s steps(2) infinite;
+            vertical-align: middle;
+            margin-left: 4px;
+        }
+
+        @keyframes cursor {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .strategy-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid,
+            .token-grid {
+                grid-template-columns: 1fr;
+            }
+            .nav-links {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body class="crt">
+    <div class="grid-bg"></div>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="logo">
+            <div class="logo-icon">🎮</div>
+            <span>PIXEL TERMINAL</span>
+        </div>
+        
+        <div class="nav-links">
+            <a href="#" class="nav-link active">[ TOKENS ]</a>
+            <a href="#" class="nav-link">[ STRATEGY ]</a>
+            <a href="#" class="nav-link">[ PORTFOLIO ]</a>
+            <a href="#" class="nav-link">[ SETTINGS ]</a>
+        </div>
+        
+        <button class="btn-pixel">▶ CONNECT WALLET</button>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        
+        <!-- Terminal Header -->
+        <div class="terminal-header">
+            <div class="terminal-dot"></div>
+            <span>SYSTEM STATUS: ONLINE | BLOCK: 38,492,103 | GAS: 3 GWEI</span>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label"> Portfolio Value</div>
+                <div class="stat-value">$24,580.42</div>
+                <div class="stat-change positive">▲ +12.4%</div>
+            </div>
+            
+            <div class="stat-box">
+                <div class="stat-label"> 24H Profit</div>
+                <div class="stat-value">+$2,847.23</div>
+                <div class="stat-change positive">▲ +8.2%</div>
+            </div>
+            
+            <div class="stat-box">
+                <div class="stat-label"> Active Bots</div>
+                <div class="stat-value">03/05</div>
+                <div class="stat-change">RUNNING...</div>
+            </div>
+            
+            <div class="stat-box">
+                <div class="stat-label"> Win Rate</div>
+                <div class="stat-value">87.3%</div>
+                <div class="stat-change positive">▲ +2.1%</div>
+            </div>
+        </div>
+
+        <!-- AI Strategy Panel -->
+        <div class="strategy-panel">
+            <div class="strategy-header">
+                <div class="strategy-icon">🤖</div>
+                <div>
+                    <h2 style="font-family: 'Press Start 2P'; font-size: 0.8rem; margin-bottom: 8px;">SELECT AI STRATEGY</h2>
+                    <p style="color: var(--pixel-cyan);">Choose your pixel bot to trade MEME tokens automatically</p>
+                </div>
+            </div>
+            
+            <div class="strategy-grid">
+                <div class="strategy-card featured">
+                    <div class="strategy-name">PIXEL SNIPER</div>
+                    <div class="strategy-desc">⚡ Ultra-fast new token detection and instant buy execution</div>
+                    <div class="strategy-stats">
+                        <span>▲ 340%</span>
+                        <span>⚡ 0.2s</span>
+                    </div>
+                </div>
+                
+                <div class="strategy-card">
+                    <div class="strategy-name">GRID MASTER</div>
+                    <div class="strategy-desc">📊 Automated grid trading with dynamic price levels</div>
+                    <div class="strategy-stats">
+                        <span>▲ 180%</span>
+                        <span>🔄 156</span>
+                    </div>
+                </div>
+                
+                <div class="strategy-card">
+                    <div class="strategy-name">TREND HUNTER</div>
+                    <div class="strategy-desc">📈 AI-powered trend following with risk management</div>
+                    <div class="strategy-stats">
+                        <span>▲ 245%</span>
+                        <span>🎯 94%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Token Grid -->
+        <div class="terminal-header">
+            <div class="terminal-dot"></div>
+            <span>ACTIVE MEME TOKENS | LAST UPDATE: 00:00:42</span>
+        </div>
+
+        <div class="token-grid">
+            <!-- Token 1 -->
+            <div class="token-card">
+                <div class="token-header">
+                    <div class="token-avatar">🐸</div>
+                    <div class="token-info">
+                        <h3>PEPE</h3>
+                        <span>Pepe Token</span>
+                    </div>
+                </div>
+                
+                <div class="token-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-label">PRICE</div>
+                            <div class="token-stat-value">$0.000012</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-label">24H</div>
+                            <div class="token-stat-value" style="color: var(--pixel-green);">+45%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-progress">
+                        <div class="progress-label">
+                            <span>BONDING CURVE</span>
+                            <span>78%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 78%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-actions">
+                        <button class="btn-trade">[BUY]</button>
+                        <button class="btn-trade sell">[SELL]</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token 2 -->
+            <div class="token-card">
+                <div class="token-header">
+                    <div class="token-avatar" style="background: var(--pixel-yellow);">🐶</div>
+                    <div class="token-info">
+                        <h3>DOGE</h3>
+                        <span>DogeCoin</span>
+                    </div>
+                </div>
+                
+                <div class="token-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-label">PRICE</div>
+                            <div class="token-stat-value">$0.18</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-label">24H</div>
+                            <div class="token-stat-value" style="color: var(--pixel-green);">+12%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-progress">
+                        <div class="progress-label">
+                            <span>BONDING CURVE</span>
+                            <span>92%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 92%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-actions">
+                        <button class="btn-trade">[BUY]</button>
+                        <button class="btn-trade sell">[SELL]</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token 3 -->
+            <div class="token-card">
+                <div class="token-header">
+                    <div class="token-avatar" style="background: var(--pixel-pink);">🐱</div>
+                    <div class="token-info">
+                        <h3>SHIB</h3>
+                        <span>Shiba Inu</span>
+                    </div>
+                </div>
+                
+                <div class="token-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-label">PRICE</div>
+                            <div class="token-stat-value">$0.000028</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-label">24H</div>
+                            <div class="token-stat-value" style="color: var(--pixel-red);">-5%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-progress">
+                        <div class="progress-label">
+                            <span>BONDING CURVE</span>
+                            <span>45%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 45%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-actions">
+                        <button class="btn-trade">[BUY]</button>
+                        <button class="btn-trade sell">[SELL]</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token 4 -->
+            <div class="token-card">
+                <div class="token-header">
+                    <div class="token-avatar" style="background: var(--pixel-cyan);">🦎</div>
+                    <div class="token-info">
+                        <h3>FLOKI</h3>
+                        <span>Floki Inu</span>
+                    </div>
+                </div>
+                
+                <div class="token-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-label">PRICE</div>
+                            <div class="token-stat-value">$0.000235</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-label">24H</div>
+                            <div class="token-stat-value" style="color: var(--pixel-green);">+28%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-progress">
+                        <div class="progress-label">
+                            <span>BONDING CURVE</span>
+                            <span>100%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 100%; background: var(--pixel-green);"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-actions">
+                        <button class="btn-trade">[BUY]</button>
+                        <button class="btn-trade sell">[SELL]</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token 5 -->
+            <div class="token-card">
+                <div class="token-header">
+                    <div class="token-avatar" style="background: var(--pixel-orange);">🐵</div>
+                    <div class="token-info">
+                        <h3>BONK</h3>
+                        <span>Bonk Token</span>
+                    </div>
+                </div>
+                
+                <div class="token-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-label">PRICE</div>
+                            <div class="token-stat-value">$0.000045</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-label">24H</div>
+                            <div class="token-stat-value" style="color: var(--pixel-green);">+67%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-progress">
+                        <div class="progress-label">
+                            <span>BONDING CURVE</span>
+                            <span>23%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 23%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-actions">
+                        <button class="btn-trade">[BUY]</button>
+                        <button class="btn-trade sell">[SELL]</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token 6 -->
+            <div class="token-card">
+                <div class="token-header">
+                    <div class="token-avatar" style="background: var(--pixel-red);">🦞</div>
+                    <div class="token-info">
+                        <h3>LOB</h3>
+                        <span>LobsterAI</span>
+                    </div>
+                </div>
+                
+                <div class="token-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-label">PRICE</div>
+                            <div class="token-stat-value">$0.00123</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-label">24H</div>
+                            <div class="token-stat-value" style="color: var(--pixel-green);">+234%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-progress">
+                        <div class="progress-label">
+                            <span>BONDING CURVE</span>
+                            <span>56%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 56%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-actions">
+                        <button class="btn-trade">[BUY]</button>
+                        <button class="btn-trade sell">[SELL]</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Terminal Log -->
+        <div class="terminal-log">
+            <div class="log-entry">
+                <span class="log-time">00:00:42</span>
+                <span class="log-type ai">[AI]</span>
+                <span class="log-msg">PIXEL SNIPER detected new listing: $LOB at 0.00012 BNB</span>
+            </div>
+            
+            <div class="log-entry">
+                <span class="log-time">00:00:38</span>
+                <span class="log-type buy">[BUY]</span>
+                <span class="log-msg">Purchased 50,000 $PEPE for 0.6 BNB | Strategy: GRID MASTER</span>
+            </div>
+            
+            <div class="log-entry">
+                <span class="log-time">00:00:35</span>
+                <span class="log-type sell">[SELL]</span>
+                <span class="log-msg">Sold 25,000 $DOGE for 4.5 BNB | Profit: +12.5%</span>
+            </div>
+            
+            <div class="log-entry">
+                <span class="log-time">00:00:28</span>
+                <span class="log-type ai">[AI]</span>
+                <span class="log-msg">TREND HUNTER updated stop-loss for $FLOKI to 0.00022</span>
+            </div>
+            
+            <div class="log-entry">
+                <span class="log-time">00:00:15</span>
+                <span class="log-type buy">[BUY]</span>
+                <span class="log-msg">Purchased 100,000 $BONK for 4.5 BNB | Strategy: PIXEL SNIPER</span>
+            </div>
+
+            <div class="log-entry">
+                <span class="log-log-time">00:00:08</span>
+                <span class="log-type ai">[SYS]</span>
+                <span class="log-msg">All systems operational. Monitoring 247 MEME tokens...</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p class="footer-text">
+            PIXEL TERMINAL v1.0.4 | BNB Chain 
+            <span class="cursor"></span>
+        </p>
+    </footer>
+
+    <script>
+        // Add typing effect to log
+        const logs = document.querySelectorAll('.log-entry');
+        logs.forEach((log, index) => {
+            log.style.opacity = '0';
+            setTimeout(() => {
+                log.style.transition = 'opacity 0.3s';
+                log.style.opacity = '1';
+            }, index * 100);
+        });
+
+        // Blinking cursor for stat values
+        setInterval(() => {
+            const stats = document.querySelectorAll('.stat-value');
+            stats.forEach(stat => {
+                if (Math.random() > 0.95) {
+                    stat.style.opacity = stat.style.opacity === '0.7' ? '1' : '0.7';
+                }
+            });
+        }, 100);
+
+        // Button click effects
+        document.querySelectorAll('.btn-trade, .btn-pixel').forEach(btn => {
+            btn.addEventListener('click', function() {
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 100);
+            });
+        });
+    </script>
+</body>
+</html>
